@@ -31,7 +31,9 @@ export function getMathLink(plugin: MathLinks, targetLink: string, sourcePath: s
     let cache = plugin.app.metadataCache.getFileCache(file);
     if (!cache) return "";
 
-    let subpathResult = resolveSubpath(cache, subpath);
+    const resolvedSubpath = resolveSubpath(cache, subpath);
+    // Newer Obsidian typings include footnote subpaths, which this plugin does not handle.
+    let subpathResult = resolvedSubpath?.type === "footnote" ? null : resolvedSubpath;
 
     
 
