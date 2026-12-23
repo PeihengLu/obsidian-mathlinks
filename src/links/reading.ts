@@ -66,12 +66,33 @@ export class MathLinksRenderChild extends MarkdownRenderChild {
 export function generateMathLinks(plugin: MathLinks, element: HTMLElement, context: MarkdownPostProcessorContext): void {
     for (let targetEl of element.querySelectorAll<HTMLElement>(".internal-link")) {
         if (targetEl.classList.contains("mathLink-internal-link")) {
+            // Pair this generated copy with its own original: the nearest preceding
+            // original-internal-link sibling. Restoring the first original in the
+            // section made a second pass (especially DataviewJS output with several
+            // internal links) pile copies of the first link together and leave the
+            // other originals hidden.
+            let sibling: Element | null = targetEl.previousElementSibling;
+            while (sibling?.classList.contains("mathLink-internal-link")) {
+                sibling = sibling.previousElementSibling;
+            }
+            const originalEl = sibling instanceof HTMLElement && sibling.classList.contains("original-internal-link")
+                ? sibling
+                : null;
+
             targetEl.remove();
-            let queryResult = element.querySelector<HTMLElement>(".original-internal-link");
-            if (queryResult) {
-                targetEl = queryResult;
-                targetEl.classList.remove("original-internal-link");
-                targetEl.style.display = "";
+            if (!originalEl) {
+                continue;
+            }
+
+            targetEl = originalEl;
+            targetEl.classList.remove("original-internal-link");
+            targetEl.style.display = "";
+
+            let extra: Element | null = targetEl.nextElementSibling;
+            while (extra?.classList.contains("mathLink-internal-link")) {
+                const next = extra.nextElementSibling;
+                extra.remove();
+                extra = next;
             }
         }
 
